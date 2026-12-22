@@ -1,25 +1,222 @@
 """
-Aplicación Interactiva en Streamlit — Proyecto Integrador ACA N° 1
-Aprendizaje Automático & Redes Neuronales | Especialización en Inteligencia Artificial (CUN)
-Grupo 4: Jair Herrera, Sandra Mesa, Michael Milques, Juan Vargas, Harold Hernandez
+Aplicación Interactiva en Streamlit (100% Autónoma / Sin Dependencia de Subcarpetas)
+Proyecto Integrador ACA N° 1 — Aprendizaje Automático & Redes Neuronales
+Especialización en Inteligencia Artificial (CUN)
+Integrantes: Jair Herrera, Sandra Mesa, Michael Milques, Juan Vargas, Harold Hernandez
 """
 from __future__ import annotations
 
+import copy
 import json
+import sys
+import types
 from pathlib import Path
+from typing import Dict, List, Optional
+
 import joblib
 import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+import torch
+import torch.nn as nn
+from sklearn.base import BaseEstimator, TransformerMixin
 
-from src.data_integration import CATEGORICAL_FEATURES, NUMERIC_FEATURES, TARGET_COL
-from src.neural_net import TabularResNetClassifier
+# =============================================================================
+# 1. DEFINICIONES EMBEBIDAS PARA COMPATIBILIDAD 100% PLANA EN STREAMLIT CLOUD
+# =============================================================================
+NUMERIC_FEATURES: List[str] = [
+    "scheduled_sla_days",
+    "distance_km",
+    "sla_speed_km_per_day",
+    "sla_tightness_ratio",
+    "n_items",
+    "n_distinct_products",
+    "order_subtotal_usd",
+    "freight_or_adj_usd",
+    "freight_or_adj_ratio",
+    "avg_unit_price_usd",
+    "payment_terms_count",
+    "est_package_weight_kg",
+    "approval_or_hold_hours",
+    "is_cross_region",
+    "purchase_month_sin",
+    "purchase_month_cos",
+    "purchase_dayofweek",
+    "purchase_hour",
+    "is_weekend",
+    "is_q4_peak",
+    "digital_catalog_intensity",
+    "corridor_prior_late_rate",
+    "group_prior_late_rate",
+    "nlp_delay_or_url_signal",
+]
 
+CATEGORICAL_FEATURES: List[str] = [
+    "source_system",
+    "shipping_tier",
+    "payment_channel",
+    "customer_segment",
+    "macro_region",
+    "macro_department",
+]
+
+TARGET_COL = "late_delivery_risk"
+
+
+class OutOfFoldPriorAdder(BaseEstimator, TransformerMixin):
+    """Transformador de priors Bayesianos compatible con serialización joblib sin requerir carpeta src/."""
+
+    def __init__(self, smoothing: float = 20.0, n_splits: int = 5, random_state: int = 42):
+        self.smoothing = smoothing
+        self.n_splits = n_splits
+        self.random_state = random_state
+
+    def fit(self, X: pd.DataFrame, y: Optional[pd.Series] = None) -> "OutOfFoldPriorAdder":
+        return self
+
+    def transform(self, X: pd.DataFrame) -> pd.DataFrame:
+        out = X.copy()
+        fallback = out["source_system"].map(self.source_priors_).fillna(self.global_prior_)
+
+        if "group_prior_late_rate" not in out.columns or out["group_prior_late_rate"].isna().all():
+            if "_group_id" in out.columns:
+                out["group_prior_late_rate"] = out["_group_id"].map(self.group_map_).fillna(fallback)
+            else:
+                out["group_prior_late_rate"] = fallback
+
+        if "corridor_prior_late_rate" not in out.columns or out["corridor_prior_late_rate"].isna().all():
+            if "_corridor_id" in out.columns:
+                out["corridor_prior_late_rate"] = out["_corridor_id"].map(self.corridor_map_).fillna(out["group_prior_late_rate"])
+            else:
+                out["corridor_prior_late_rate"] = out["group_prior_late_rate"]
+
+        if "nlp_delay_or_url_signal" not in out.columns or out["nlp_delay_or_url_signal"].isna().all():
+            is_ol = out["source_system"] == "Olist_Marketplace_BR"
+            if "_corridor_id" in out.columns:
+                ol_nlp = out["_corridor_id"].map(self.olist_nlp_map_).fillna(self.olist_nlp_prior_)
+            else:
+                ol_nlp = pd.Series(self.olist_nlp_prior_, index=out.index)
+            dc_nlp = out["_static_nlp_url_score"].fillna(0.25) if "_static_nlp_url_score" in out.columns else pd.Series(0.25, index=out.index)
+            out["nlp_delay_or_url_signal"] = np.where(is_ol, ol_nlp, dc_nlp)
+
+        return out[CATEGORICAL_FEATURES + NUMERIC_FEATURES].copy()
+
+
+# Registrar alias de módulo en memoria por si la carpeta src/ no fue subida a GitHub
+if "src" not in sys.modules:
+    sys.modules["src"] = types.ModuleType("src")
+if "src.data_integration" not in sys.modules:
+    _di_mod = types.ModuleType("src.data_integration")
+    _di_mod.OutOfFoldPriorAdder = OutOfFoldPriorAdder
+    _di_mod.CATEGORICAL_FEATURES = CATEGORICAL_FEATURES
+    _di_mod.NUMERIC_FEATURES = NUMERIC_FEATURES
+    _di_mod.TARGET_COL = TARGET_COL
+    sys.modules["src.data_integration"] = _di_mod
+    setattr(sys.modules["src"], "data_integration", _di_mod)
+
+
+class ResidualDenseBlock(nn.Module):
+    def __init__(self, dim: int, dropout: float = 0.25):
+        super().__init__()
+        self.block = nn.Sequential(
+            nn.Linear(dim, dim),
+            nn.BatchNorm1d(dim),
+            nn.SiLU(),
+            nn.Dropout(dropout),
+            nn.Linear(dim, dim),
+            nn.BatchNorm1d(dim),
+        )
+        self.act = nn.SiLU()
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.act(x + self.block(x))
+
+
+class TabularResNetNet(nn.Module):
+    def __init__(self, input_dim: int, hidden_dim: int = 256, dropout: float = 0.25):
+        super().__init__()
+        self.input_layer = nn.Sequential(
+            nn.Linear(input_dim, hidden_dim),
+            nn.BatchNorm1d(hidden_dim),
+            nn.SiLU(),
+            nn.Dropout(dropout),
+        )
+        self.res_block = ResidualDenseBlock(hidden_dim, dropout=dropout)
+        self.head = nn.Sequential(
+            nn.Linear(hidden_dim, 128),
+            nn.BatchNorm1d(128),
+            nn.SiLU(),
+            nn.Dropout(dropout * 0.75),
+            nn.Linear(128, 64),
+            nn.BatchNorm1d(64),
+            nn.SiLU(),
+            nn.Dropout(dropout * 0.4),
+            nn.Linear(64, 1),
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        h = self.input_layer(x)
+        h = self.res_block(h)
+        return self.head(h).squeeze(-1)
+
+
+class TabularResNetClassifier:
+    def __init__(self, hidden_dim: int = 256, dropout: float = 0.22):
+        self.hidden_dim = hidden_dim
+        self.dropout = dropout
+        self.input_dim_: Optional[int] = None
+        self.model_: Optional[TabularResNetNet] = None
+        self.history_: Dict[str, List[float]] = {"train_loss": [], "val_loss": [], "val_auc": []}
+        self.best_epoch_: int = 0
+
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        if self.model_ is None:
+            raise RuntimeError("Modelo neuronal no cargado.")
+        self.model_.eval()
+        X_arr = np.asarray(X, dtype=np.float32)
+        probs_list = []
+        with torch.no_grad():
+            for start in range(0, len(X_arr), 4096):
+                xb = torch.from_numpy(X_arr[start : start + 4096])
+                p1 = torch.sigmoid(self.model_(xb)).cpu().numpy()
+                probs_list.append(p1)
+        p1_all = np.concatenate(probs_list, axis=0) if probs_list else np.array([], dtype=np.float32)
+        return np.column_stack([1.0 - p1_all, p1_all])
+
+    @classmethod
+    def load(cls, path: Path) -> "TabularResNetClassifier":
+        payload = torch.load(path, map_location="cpu", weights_only=False)
+        inst = cls(hidden_dim=payload["hidden_dim"], dropout=payload["dropout"])
+        inst.input_dim_ = int(payload["input_dim"])
+        inst.best_epoch_ = int(payload.get("best_epoch", 0))
+        inst.history_ = payload.get("history", {"train_loss": [], "val_loss": [], "val_auc": []})
+        inst.model_ = TabularResNetNet(inst.input_dim_, hidden_dim=inst.hidden_dim, dropout=inst.dropout)
+        inst.model_.load_state_dict(payload["state_dict"])
+        inst.model_.eval()
+        return inst
+
+
+# =============================================================================
+# 2. RESOLUCIÓN AUTOMÁTICA DE ARCHIVOS (RAÍZ PLANA O SUBCARPETAS)
+# =============================================================================
 ROOT_DIR = Path(__file__).resolve().parent
-MODELS_DIR = ROOT_DIR / "models"
-DATA_SAMPLE_PATH = ROOT_DIR / "data" / "processed" / "unified_sla_sample.csv"
+
+
+def resolve_artifact(filename: str) -> Path:
+    candidates = [
+        ROOT_DIR / filename,
+        ROOT_DIR / "models" / filename,
+        ROOT_DIR / "data" / "processed" / filename,
+    ]
+    for p in candidates:
+        if p.exists():
+            return p
+    raise FileNotFoundError(
+        f"No se encontró el archivo '{filename}'. Súbelo a la raíz de tu repositorio GitHub."
+    )
+
 
 st.set_page_config(
     page_title="SLA Risk AI | Olist CRM + DataCo ERP",
@@ -49,13 +246,6 @@ st.markdown(
         font-size: 0.93rem;
         color: #e2e8f0;
     }
-    .risk-card {
-        border-radius: 12px;
-        padding: 1.05rem 1.15rem;
-        border: 1px solid #e2e8f0;
-        background: #ffffff;
-        box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
-    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -64,20 +254,20 @@ st.markdown(
 
 @st.cache_resource
 def load_artifacts():
-    preprocessor = joblib.load(MODELS_DIR / "preprocessor.joblib")
-    lr_model = joblib.load(MODELS_DIR / "logistic_regression.joblib")
-    lgb_model = joblib.load(MODELS_DIR / "lightgbm_ensemble.joblib")
-    nn_model = TabularResNetClassifier.load(MODELS_DIR / "pytorch_resnet_mlp.pt")
-    with open(MODELS_DIR / "evaluation_metrics.json", "r", encoding="utf-8") as f:
+    preprocessor = joblib.load(resolve_artifact("preprocessor.joblib"))
+    lr_model = joblib.load(resolve_artifact("logistic_regression.joblib"))
+    lgb_model = joblib.load(resolve_artifact("lightgbm_ensemble.joblib"))
+    nn_model = TabularResNetClassifier.load(resolve_artifact("pytorch_resnet_mlp.pt"))
+    with open(resolve_artifact("evaluation_metrics.json"), "r", encoding="utf-8") as f:
         metrics = json.load(f)
-    with open(MODELS_DIR / "ui_metadata.json", "r", encoding="utf-8") as f:
+    with open(resolve_artifact("ui_metadata.json"), "r", encoding="utf-8") as f:
         ui_meta = json.load(f)
     return preprocessor, lr_model, lgb_model, nn_model, metrics, ui_meta
 
 
 @st.cache_data
 def load_sample_data() -> pd.DataFrame:
-    return pd.read_csv(DATA_SAMPLE_PATH)
+    return pd.read_csv(resolve_artifact("unified_sla_sample.csv"))
 
 
 def predict_all_models(df_input: pd.DataFrame, preprocessor, lr_model, lgb_model, nn_model) -> dict:
@@ -108,7 +298,7 @@ def main() -> None:
         <div class="hero-box">
             <h1>📦 Sistema Inteligente de Predicción de Riesgo Logístico SLA (CRM + ERP)</h1>
             <p><b>Corporación Unificada Nacional de Educación Superior (CUN)</b> · Especialización en Inteligencia Artificial · Asignatura: Aprendizaje Automático (Docente: Hamilton Rivera Flor)</p>
-            <p><b>Integrantes (Grupo 4):</b> Jair Herrera · Sandra Mesa · Michael Milques · Juan Vargas · Harold Hernandez</p>
+            <p><b>Integrantes:</b> Jair Herrera · Sandra Mesa · Michael Milques · Juan Vargas · Harold Hernandez</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -126,7 +316,6 @@ def main() -> None:
         delta_color="inverse",
     )
 
-    # Sidebar: Configuración global de política de decisión
     with st.sidebar:
         st.header("⚙️ Política de Decisión SLA")
         thr_mode = st.radio(
@@ -148,9 +337,6 @@ def main() -> None:
         "🗄️ 3. Arquitectura Multi-Fuente, EDA & Predicción por Lote",
     ])
 
-    # =========================================================================
-    # PESTAÑA 1: SIMULADOR INTERACTIVO EN TIEMPO REAL
-    # =========================================================================
     with tab_sim:
         st.subheader("Simulación Operativa de Orden y Comparación Instantánea de los 3 Modelos")
         presets = ui_meta.get("preset_scenarios", [])
@@ -289,7 +475,6 @@ def main() -> None:
             purchase_month = st.selectbox("Mes de Compra", list(range(1, 13)), index=10 if active.get("is_q4_peak", 0) > 0.5 else 5)
             is_weekend = st.checkbox("Compra en Fin de Semana", value=bool(active.get("is_weekend", 0.0) >= 0.5))
 
-        # Construcción del vector canónico de entrada respetando exactamente la ingeniería de características
         reg_med_sla = ui_meta["region_median_sla"].get(source_system, {}).get(macro_region, 4.0 if source_system == "DataCo_ERP_Global" else 21.0)
         reg_med_sla = max(float(reg_med_sla), 0.5)
 
@@ -374,7 +559,6 @@ def main() -> None:
                     unsafe_allow_html=True,
                 )
 
-        # Recomendación ejecutiva + Curva What-If de sensibilidad de días SLA
         rec_col, sim_col = st.columns([1.05, 1.45])
         with rec_col:
             st.markdown("##### 💡 Recomendación Prescriptiva para Toma de Decisiones")
@@ -427,9 +611,6 @@ def main() -> None:
             )
             st.plotly_chart(fig_wi, use_container_width=True)
 
-    # =========================================================================
-    # PESTAÑA 2: EVALUACIÓN COMPARATIVA & MÉTRICAS
-    # =========================================================================
     with tab_eval:
         st.subheader("Evaluación Cuantitativa Rigurosa en Conjunto de Prueba Retenido (31,874 Órdenes)")
         rows_tbl = []
@@ -522,9 +703,6 @@ def main() -> None:
                 })
         st.dataframe(pd.DataFrame(sub_rows), use_container_width=True, hide_index=True)
 
-    # =========================================================================
-    # PESTAÑA 3: ARQUITECTURA MULTI-FUENTE, EDA & LOTE CSV
-    # =========================================================================
     with tab_eda:
         st.subheader("Exploración Multi-Fuente (Olist Marketplace CRM + DataCo Supply Chain ERP)")
         e1, e2 = st.columns(2)

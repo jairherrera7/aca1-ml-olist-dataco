@@ -1,0 +1,298 @@
+{
+  "categorical_options": {
+    "source_system": [
+      "DataCo_ERP_Global",
+      "Olist_Marketplace_BR"
+    ],
+    "shipping_tier": [
+      "First_Class_Express",
+      "Same_Day",
+      "Second_Class_Priority",
+      "Standard_Economy"
+    ],
+    "payment_channel": [
+      "Bank_Transfer_Boleto",
+      "Cash_Voucher",
+      "Credit_Installments",
+      "Debit_Direct"
+    ],
+    "customer_segment": [
+      "Consumer",
+      "Corporate",
+      "Home_Office"
+    ],
+    "macro_region": [
+      "Africa",
+      "BR_North_CenterWest",
+      "BR_Northeast",
+      "BR_South",
+      "BR_Southeast",
+      "Europe",
+      "LATAM_ExBR",
+      "Pacific_Asia",
+      "USCA"
+    ],
+    "macro_department": [
+      "Apparel_Fashion",
+      "Auto_Tools",
+      "Books_Media",
+      "Electronics_Tech",
+      "Fan_Shop_Leisure",
+      "Footwear",
+      "Health_Beauty",
+      "Home_Furniture",
+      "Other_Retail",
+      "Sports_Outdoors"
+    ]
+  },
+  "region_median_sla": {
+    "Africa": {
+      "DataCo_ERP_Global": 4.0,
+      "Olist_Marketplace_BR": 10.0
+    },
+    "BR_North_CenterWest": {
+      "DataCo_ERP_Global": 10.0,
+      "Olist_Marketplace_BR": 28.047239583333333
+    },
+    "BR_Northeast": {
+      "DataCo_ERP_Global": 10.0,
+      "Olist_Marketplace_BR": 30.187771990740742
+    },
+    "BR_South": {
+      "DataCo_ERP_Global": 10.0,
+      "Olist_Marketplace_BR": 25.99159722222222
+    },
+    "BR_Southeast": {
+      "DataCo_ERP_Global": 10.0,
+      "Olist_Marketplace_BR": 21.267627314814813
+    },
+    "Europe": {
+      "DataCo_ERP_Global": 4.0,
+      "Olist_Marketplace_BR": 10.0
+    },
+    "LATAM_ExBR": {
+      "DataCo_ERP_Global": 4.0,
+      "Olist_Marketplace_BR": 10.0
+    },
+    "Pacific_Asia": {
+      "DataCo_ERP_Global": 4.0,
+      "Olist_Marketplace_BR": 10.0
+    },
+    "USCA": {
+      "DataCo_ERP_Global": 4.0,
+      "Olist_Marketplace_BR": 10.0
+    }
+  },
+  "source_defaults": {
+    "Olist_Marketplace_BR": {
+      "scheduled_sla_days": 23.20691550925926,
+      "distance_km": 433.4038869090345,
+      "sla_speed_km_per_day": 18.614628760532145,
+      "sla_tightness_ratio": 1.0011305904745376,
+      "n_items": 1.0,
+      "n_distinct_products": 1.0,
+      "order_subtotal_usd": 23.835616438356166,
+      "freight_or_adj_usd": 4.710958904109589,
+      "freight_or_adj_ratio": 0.22436028522468998,
+      "avg_unit_price_usd": 21.680821917808217,
+      "payment_terms_count": 2.0,
+      "est_package_weight_kg": 0.75,
+      "approval_or_hold_hours": 0.34833333333333333,
+      "is_cross_region": 1.0,
+      "purchase_month_sin": 1.2246467991473532e-16,
+      "purchase_month_cos": -0.4999999999999998,
+      "purchase_dayofweek": 3.0,
+      "purchase_hour": 15.0,
+      "is_weekend": 0.0,
+      "is_q4_peak": 0.0,
+      "digital_catalog_intensity": 6.8885724595653635,
+      "corridor_prior_late_rate": 0.16684932672477087,
+      "group_prior_late_rate": 0.06394763098190867,
+      "nlp_delay_or_url_signal": 0.1784512522824952,
+      "source_system": "Olist_Marketplace_BR",
+      "shipping_tier": "Standard_Economy",
+      "payment_channel": "Credit_Installments",
+      "customer_segment": "Consumer",
+      "macro_region": "BR_Southeast",
+      "macro_department": "Home_Furniture"
+    },
+    "DataCo_ERP_Global": {
+      "scheduled_sla_days": 4.0,
+      "distance_km": 7799.83864414261,
+      "sla_speed_km_per_day": 2676.735812746014,
+      "sla_tightness_ratio": 1.0,
+      "n_items": 5.0,
+      "n_distinct_products": 2.0,
+      "order_subtotal_usd": 504.89000704,
+      "freight_or_adj_usd": 46.909999489,
+      "freight_or_adj_ratio": 0.09920028857007893,
+      "avg_unit_price_usd": 91.98800354,
+      "payment_terms_count": 1.0,
+      "est_package_weight_kg": 1.9,
+      "approval_or_hold_hours": 4.0,
+      "is_cross_region": 1.0,
+      "purchase_month_sin": 1.2246467991473532e-16,
+      "purchase_month_cos": 6.123233995736766e-17,
+      "purchase_dayofweek": 3.0,
+      "purchase_hour": 11.0,
+      "is_weekend": 0.0,
+      "is_q4_peak": 0.0,
+      "digital_catalog_intensity": 9.796468998928097,
+      "corridor_prior_late_rate": 0.3656164531506707,
+      "group_prior_late_rate": 0.4060386449576109,
+      "nlp_delay_or_url_signal": 0.3232511592168114,
+      "source_system": "DataCo_ERP_Global",
+      "shipping_tier": "Standard_Economy",
+      "payment_channel": "Debit_Direct",
+      "customer_segment": "Consumer",
+      "macro_region": "Europe",
+      "macro_department": "Apparel_Fashion"
+    }
+  },
+  "preset_scenarios": [
+    {
+      "name": "Olist — Ruta Express Riesgo Alto (Nordeste)",
+      "actual_target": 1,
+      "features": {
+        "source_system": "Olist_Marketplace_BR",
+        "shipping_tier": "Standard_Economy",
+        "payment_channel": "Bank_Transfer_Boleto",
+        "customer_segment": "Consumer",
+        "macro_region": "BR_North_CenterWest",
+        "macro_department": "Home_Furniture",
+        "scheduled_sla_days": 22.42758101851852,
+        "distance_km": 514.8285441303861,
+        "sla_speed_km_per_day": 22.95515257331099,
+        "sla_tightness_ratio": 0.7996359481966911,
+        "n_items": 1.0,
+        "n_distinct_products": 1.0,
+        "order_subtotal_usd": 23.808219178082194,
+        "freight_or_adj_usd": 6.353424657534247,
+        "freight_or_adj_ratio": 0.26684724979905905,
+        "avg_unit_price_usd": 23.808219178082194,
+        "payment_terms_count": 1.0,
+        "est_package_weight_kg": 1.825,
+        "approval_or_hold_hours": 37.110277777777775,
+        "is_cross_region": 1.0,
+        "purchase_month_sin": 1.0,
+        "purchase_month_cos": 6.123233995736766e-17,
+        "purchase_dayofweek": 0.0,
+        "purchase_hour": 13.0,
+        "is_weekend": 0.0,
+        "is_q4_peak": 0.0,
+        "digital_catalog_intensity": 5.176149732573829,
+        "corridor_prior_late_rate": 0.22024111127669754,
+        "group_prior_late_rate": 0.15810300926940546,
+        "nlp_delay_or_url_signal": 0.14558930237379497
+      }
+    },
+    {
+      "name": "Olist — Despacho Regional Bajo Riesgo (Sudeste)",
+      "actual_target": 0,
+      "features": {
+        "source_system": "Olist_Marketplace_BR",
+        "shipping_tier": "Standard_Economy",
+        "payment_channel": "Credit_Installments",
+        "customer_segment": "Consumer",
+        "macro_region": "BR_Southeast",
+        "macro_department": "Health_Beauty",
+        "scheduled_sla_days": 23.555,
+        "distance_km": 292.7970466455767,
+        "sla_speed_km_per_day": 12.430356469776129,
+        "sla_tightness_ratio": 1.1075518510516604,
+        "n_items": 1.0,
+        "n_distinct_products": 1.0,
+        "order_subtotal_usd": 54.52054794520548,
+        "freight_or_adj_usd": 3.5315068493150688,
+        "freight_or_adj_ratio": 0.06477268130509165,
+        "avg_unit_price_usd": 54.52054794520548,
+        "payment_terms_count": 6.0,
+        "est_package_weight_kg": 4.05,
+        "approval_or_hold_hours": 0.2386111111111111,
+        "is_cross_region": 0.0,
+        "purchase_month_sin": 0.49999999999999994,
+        "purchase_month_cos": 0.8660254037844387,
+        "purchase_dayofweek": 5.0,
+        "purchase_hour": 10.0,
+        "is_weekend": 1.0,
+        "is_q4_peak": 0.0,
+        "digital_catalog_intensity": 6.2166061010848646,
+        "corridor_prior_late_rate": 0.08039789586353527,
+        "group_prior_late_rate": 0.06291186388250741,
+        "nlp_delay_or_url_signal": 0.2279011786358171
+      }
+    },
+    {
+      "name": "DataCo ERP — First Class Crítico Internacional",
+      "actual_target": 1,
+      "features": {
+        "source_system": "DataCo_ERP_Global",
+        "shipping_tier": "First_Class_Express",
+        "payment_channel": "Bank_Transfer_Boleto",
+        "customer_segment": "Corporate",
+        "macro_region": "LATAM_ExBR",
+        "macro_department": "Fan_Shop_Leisure",
+        "scheduled_sla_days": 1.0,
+        "distance_km": 2603.2568538688774,
+        "sla_speed_km_per_day": 2603.2568538688774,
+        "sla_tightness_ratio": 0.25,
+        "n_items": 13.0,
+        "n_distinct_products": 4.0,
+        "order_subtotal_usd": 1139.87003708,
+        "freight_or_adj_usd": 114.089997528,
+        "freight_or_adj_ratio": 0.10009026794843703,
+        "avg_unit_price_usd": 87.68231054461538,
+        "payment_terms_count": 1.0,
+        "est_package_weight_kg": 3.4252737116907896,
+        "approval_or_hold_hours": 8.0,
+        "is_cross_region": 1.0,
+        "purchase_month_sin": 1.2246467991473532e-16,
+        "purchase_month_cos": -1.0,
+        "purchase_dayofweek": 0.0,
+        "purchase_hour": 11.0,
+        "is_weekend": 0.0,
+        "is_q4_peak": 0.0,
+        "digital_catalog_intensity": 9.516724216279728,
+        "corridor_prior_late_rate": 0.3960844909132266,
+        "group_prior_late_rate": 0.9874511063046905,
+        "nlp_delay_or_url_signal": 0.33188303404355607
+      }
+    },
+    {
+      "name": "DataCo ERP — Standard Economy Estable",
+      "actual_target": 0,
+      "features": {
+        "source_system": "DataCo_ERP_Global",
+        "shipping_tier": "Same_Day",
+        "payment_channel": "Bank_Transfer_Boleto",
+        "customer_segment": "Consumer",
+        "macro_region": "Europe",
+        "macro_department": "Sports_Outdoors",
+        "scheduled_sla_days": 0.5,
+        "distance_km": 6937.134742935877,
+        "sla_speed_km_per_day": 13874.269485871753,
+        "sla_tightness_ratio": 0.125,
+        "n_items": 4.0,
+        "n_distinct_products": 2.0,
+        "order_subtotal_usd": 499.9600067,
+        "freight_or_adj_usd": 38.0,
+        "freight_or_adj_ratio": 0.0760059274438612,
+        "avg_unit_price_usd": 124.990001675,
+        "payment_terms_count": 1.0,
+        "est_package_weight_kg": 4.8,
+        "approval_or_hold_hours": 8.0,
+        "is_cross_region": 1.0,
+        "purchase_month_sin": -0.8660254037844385,
+        "purchase_month_cos": -0.5000000000000004,
+        "purchase_dayofweek": 1.0,
+        "purchase_hour": 9.0,
+        "is_weekend": 0.0,
+        "is_q4_peak": 0.0,
+        "digital_catalog_intensity": 9.69196372993396,
+        "corridor_prior_late_rate": 0.2502739900871563,
+        "group_prior_late_rate": 0.5047649115960035,
+        "nlp_delay_or_url_signal": 0.3081047769093738
+      }
+    }
+  ]
+}
